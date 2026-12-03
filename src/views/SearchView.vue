@@ -587,6 +587,13 @@ onMounted(() => {
   padding: 14px 12px;
 }
 
+/* 大屏/平板（壳内 >=520px）：三列，保持卡片与文字比例 */
+@media (min-width: 520px) {
+  .video-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .up-list {
   padding: 4px 12px 16px;
 }

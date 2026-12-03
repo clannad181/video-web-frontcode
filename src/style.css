@@ -30,6 +30,9 @@
 
   /* 顶部导航栏高度（页面 padding-top、吸顶 offset 与之同步） */
   --header-h: 54px;
+
+  /* 移动端壳最大宽度：宽屏（平板/桌面）居中显示，避免整体拉伸失调 */
+  --app-max-w: 560px;
 }
 
 * {
@@ -45,7 +48,7 @@ html {
 
 body {
   font-family: var(--font-family);
-  background: var(--bg3);
+  background: #E9ECF0;
   color: var(--text1);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -91,6 +94,21 @@ img {
 }
 
 #app {
+  position: relative;
+  max-width: var(--app-max-w);
   min-height: 100vh;
   min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--bg3);
+  box-shadow: 0 0 24px rgba(24, 25, 28, 0.06);
+}
+
+/* 宽屏下弹层与移动端壳同宽居中（仅约束底部/顶部弹层，避免与动画 transform 冲突） */
+@media (min-width: 561px) {
+  .van-popup--bottom,
+  .van-popup--top {
+    left: 50%;
+    width: var(--app-max-w);
+    margin-left: calc(var(--app-max-w) / -2);
+  }
 }

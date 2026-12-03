@@ -265,6 +265,13 @@ onMounted(loadFolders)
   padding: 12px 12px 0;
 }
 
+/* 大屏/平板（壳内 >=520px）：三列，保持卡片与文字比例 */
+@media (min-width: 520px) {
+  .video-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .list-end {
   padding: 16px 0 32px;
   text-align: center;

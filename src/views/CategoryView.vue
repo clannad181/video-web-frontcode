@@ -463,4 +463,15 @@ watch(() => route.params.id, (id) => {
   font-size: 12px;
   color: var(--text4);
 }
+
+/* 大屏/平板（壳内 >=520px）：三列，保持卡片与文字比例 */
+@media (min-width: 520px) {
+  .video-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .list-end {
+    grid-column: span 3;
+  }
+}
 </style>

@@ -145,6 +145,10 @@ onUnmounted(() => {
 
 /* 底部栏：中间凸起的投稿按钮（bilibili 式） */
 .app-tabbar {
+  right: 0;
+  width: 100%;
+  max-width: var(--app-max-w);
+  margin: 0 auto;
   overflow: visible;
   z-index: 1001;
 }

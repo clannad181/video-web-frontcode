@@ -257,6 +257,13 @@ onMounted(() => {
   gap: 14px 10px;
 }
 
+/* 大屏/平板（壳内 >=520px）：三列，保持卡片与文字比例 */
+@media (min-width: 520px) {
+  .video-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .list-end {
   padding: 16px 0;
   text-align: center;

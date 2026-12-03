@@ -168,7 +168,7 @@ const setupObserver = () => {
 }
 
 const onScroll = () => {
-  showBackTop.value = window.scrollY > 600
+  showBackTop.value = window.scrollY > 400
 }
 
 const scrollToTop = () => {
@@ -443,6 +443,36 @@ onUnmounted(() => {
   gap: 16px 10px;
 }
 
+/* 窄屏（320px 级）：收紧间距，保证两列卡片可读 */
+@media (max-width: 359px) {
+  .banner-wrap {
+    padding: 12px 10px 0;
+  }
+
+  .channel-chips {
+    padding: 8px 10px 9px;
+  }
+
+  .section {
+    padding: 16px 10px 0;
+  }
+
+  .section-sub {
+    display: none;
+  }
+
+  .video-grid {
+    gap: 14px 8px;
+  }
+}
+
+/* 大屏/平板（壳内 >=520px）：三列，避免卡片被拉得过大 */
+@media (min-width: 520px) {
+  .video-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 /* 首屏骨架 */
 .sk-cover {
   width: 100%;
@@ -528,6 +558,13 @@ onUnmounted(() => {
 
 .back-top:active {
   transform: scale(0.94);
+}
+
+/* 宽屏下回到顶部跟随移动端壳右缘 */
+@media (min-width: 561px) {
+  .back-top {
+    right: max(14px, calc(50% - var(--app-max-w) / 2 + 14px));
+  }
 }
 
 .back-top-enter-active,

@@ -12,7 +12,8 @@
         <circle cx="11" cy="11" r="8" />
         <line x1="21" y1="21" x2="16.65" y2="16.65" />
       </svg>
-      <span>搜索视频、番剧</span>
+      <span class="m-header__search-text">搜索视频、番剧</span>
+      <span class="m-header__search-text--short">搜索</span>
     </div>
 
     <div class="m-header__actions">
@@ -27,7 +28,7 @@
         <van-icon name="bell" size="23" />
         <span v-if="unread > 0" class="m-header__badge">{{ unread > 99 ? '99+' : unread }}</span>
       </div>
-      <div class="m-header__icon" title="投稿" @click="router.push('/contribution')">
+      <div class="m-header__icon m-header__icon--post" title="投稿" @click="router.push('/contribution')">
         <van-icon name="add-o" size="23" />
       </div>
       <div class="m-header__avatar" @click="goProfile">
@@ -106,7 +107,10 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  max-width: var(--app-max-w);
   height: calc(var(--header-h) + var(--sat));
+  margin: 0 auto;
   padding: var(--sat) 12px 0;
   background: transparent;
   transition: background-color 0.25s ease, box-shadow 0.25s ease;
@@ -146,6 +150,57 @@ onUnmounted(() => {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.m-header__search-text--short {
+  display: none;
+}
+
+/* 窄屏（320px 级）：压缩头部元素，隐藏重复的投稿入口，搜索框只留短文案 */
+@media (max-width: 359px) {
+  .m-header {
+    gap: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .m-header__logo svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .m-header__search {
+    height: 34px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .m-header__search-text {
+    display: none;
+  }
+
+  .m-header__search-text--short {
+    display: inline;
+  }
+
+  .m-header__actions {
+    gap: 2px;
+  }
+
+  .m-header__icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .m-header__icon--post {
+    display: none;
+  }
+
+  .m-header__avatar {
+    width: 30px;
+    height: 30px;
+  }
 }
 
 .m-header__actions {

@@ -128,7 +128,8 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']
 })
 const page = await browser.newPage()
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+const [vpW, vpH] = (process.env.VIEWPORT || '390x844').split('x').map(Number)
+await page.setViewport({ width: vpW || 390, height: vpH || 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
 await page.evaluateOnNewDocument(() => {
   localStorage.setItem('frontAccessToken', 'mock-token')
   localStorage.setItem('frontUser', JSON.stringify({ uid: 'u001', nickname: '移动端用户', avatarUrl: '' }))
