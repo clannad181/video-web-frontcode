@@ -279,6 +279,8 @@ page.on('request', async (req) => {
       }
     } else if (url.includes('/client/video/recommend')) {
       data = { banner: mkVideos(2, 'banner'), cards: mkVideos(4, 'card') }
+    } else if (url.includes('/client/user/register')) {
+      data = { accessToken: 'mock-register-token', refreshToken: 'mock-refresh-token' }
     } else if (url.includes('/client/user/login')) {
       data = { accessToken: 'mock-login-token', refreshToken: 'mock-refresh-token' }
     } else if (url.includes('/client/user/captcha')) {
@@ -364,6 +366,41 @@ if (process.env.LOGIN_FLOW) {
     avatarSrc: (document.querySelector('.m-header__avatar img')?.getAttribute('src') || '').slice(0, 46)
   }))
   console.log('LOGIN_FLOW', JSON.stringify(flow))
+}
+// REGISTER_FLOW=1：验证验证码发送、表单填写与注册提交
+if (process.env.REGISTER_FLOW) {
+  await page.waitForSelector('.register-page', { timeout: 5000 }).catch(() => {})
+  const emailInput = await page.$('.register-card .van-field:nth-child(3) input')
+  if (emailInput) {
+    await emailInput.click().catch(() => {})
+    await emailInput.type('test@example.com', { delay: 15 }).catch(() => {})
+  }
+  await page.click('.code-btn').catch(() => {})
+  await new Promise((r) => setTimeout(r, 500))
+  const inputs = await page.$$('.register-card .van-field input')
+  const values = ['testuser', '小测试', 'test@example.com', 'AB12', 'password123', 'password123']
+  for (let i = 0; i < inputs.length && i < values.length; i++) {
+    if (i === 2) continue // 邮箱已在上方填写并发过验证码
+    await inputs[i].click({ clickCount: 3 }).catch(() => {})
+    await page.keyboard.press('Backspace').catch(() => {})
+    await inputs[i].type(values[i], { delay: 15 }).catch(() => {})
+  }
+  await new Promise((r) => setTimeout(r, 300))
+  await page.click('.register-btn').catch(() => {})
+  await new Promise((r) => setTimeout(r, 2500))
+  const debug = await page.evaluate(() => ({
+    values: [...document.querySelectorAll('.register-card .van-field input')].map((i) => i.value),
+    btnDisabled: document.querySelector('.register-btn')?.disabled,
+    btnClass: document.querySelector('.register-btn')?.className,
+    codeText: document.querySelector('.code-btn')?.innerText
+  }))
+  console.log('REGISTER_DEBUG', JSON.stringify(debug))
+  const flow = await page.evaluate(() => ({
+    hash: location.hash,
+    token: localStorage.getItem('frontAccessToken'),
+    user: (localStorage.getItem('frontUser') || '').slice(0, 60)
+  }))
+  console.log('REGISTER_FLOW', JSON.stringify(flow))
 }
 // 隐藏 vite Vue DevTools 悬浮按钮，避免遮挡底部栏
 await page.evaluate(() => {
