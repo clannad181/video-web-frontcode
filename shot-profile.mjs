@@ -138,9 +138,11 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage()
 const [vpW, vpH] = (process.env.VIEWPORT || '390x844').split('x').map(Number)
 await page.setViewport({ width: vpW || 390, height: vpH || 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
-await page.evaluateOnNewDocument(() => {
-  localStorage.setItem('frontAccessToken', 'mock-token')
-  localStorage.setItem('frontUser', JSON.stringify({ uid: 'u001', nickname: '移动端用户', avatarUrl: '' }))
+await page.evaluateOnNewDocument(({ noAuth, cachedAvatar }) => {
+  if (!noAuth) {
+    localStorage.setItem('frontAccessToken', 'mock-token')
+    localStorage.setItem('frontUser', JSON.stringify({ uid: 'u001', nickname: '移动端用户', avatarUrl: cachedAvatar || '' }))
+  }
   localStorage.setItem('frontSearchHistory', JSON.stringify(['年度动画混剪', '演唱会现场', '科技数码评测', '纪录片解说']))
   // 记录出现过的 toast / 续播提示（提示2秒后消失，probe 可能来不及看到）
   const startObserver = () => {
@@ -161,6 +163,9 @@ await page.evaluateOnNewDocument(() => {
   }
   if (document.documentElement) startObserver()
   else document.addEventListener('DOMContentLoaded', startObserver)
+}, {
+  noAuth: process.env.MOCK_NO_AUTH === '1',
+  cachedAvatar: process.env.MOCK_CACHED_AVATAR ? img('cached-avatar', 80, 80, 'C') : ''
 })
 const errors = []
 page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)))
@@ -274,6 +279,14 @@ page.on('request', async (req) => {
       }
     } else if (url.includes('/client/video/recommend')) {
       data = { banner: mkVideos(2, 'banner'), cards: mkVideos(4, 'card') }
+    } else if (url.includes('/client/user/login')) {
+      data = { accessToken: 'mock-login-token', refreshToken: 'mock-refresh-token' }
+    } else if (url.includes('/client/user/captcha')) {
+      data = { captcha: img('captcha', 100, 36, 'AB12'), key: 'mock-captcha-key' }
+    } else if (url.toLowerCase().includes('/client/user/userinfo')) {
+      data = process.env.MOCK_AVATAR
+        ? { ...user, avatar: img('avatar', 80, 80, 'M'), avatarUrl: img('avatar', 80, 80, 'M') }
+        : user
     } else if (url.includes('/client/user') && !url.includes('refresh')) {
       data = user
     } else if (url.includes('/client/follow/fans')) {
@@ -282,7 +295,7 @@ page.on('request', async (req) => {
       data = { records: mkUsers(3, '关注'), total: 128 }
     }
     // MOCK_SLOW=毫秒：延迟首页数据接口，便于截取骨架屏
-    if (process.env.MOCK_SLOW && (url.includes('/client/video/list') || url.includes('/client/video/recommend') || url.includes('/client/watch-history/search'))) {
+    if (process.env.MOCK_SLOW && (url.includes('/client/video/list') || url.includes('/client/video/recommend') || url.includes('/client/watch-history/search') || url.toLowerCase().includes('/client/user/userinfo'))) {
       await new Promise((r) => setTimeout(r, Number(process.env.MOCK_SLOW) || 5000))
     }
     return req.respond({
@@ -323,6 +336,35 @@ if (process.env.TIP_SHOT) {
   process.exit(0)
 }
 await new Promise((r) => setTimeout(r, 2500))
+// CHECK_AVATAR=1：配合 MOCK_CACHED_AVATAR + MOCK_SLOW，验证刷新后不依赖接口返回即可显示缓存头像
+if (process.env.CHECK_AVATAR) {
+  const state = await page.evaluate(() => ({
+    hasAvatarImg: !!document.querySelector('.m-header__avatar img'),
+    avatarSrc: (document.querySelector('.m-header__avatar img')?.getAttribute('src') || '').slice(0, 46),
+    user: (localStorage.getItem('frontUser') || '').slice(0, 60)
+  }))
+  console.log('AVATAR', JSON.stringify(state))
+}
+// LOGIN_FLOW=1：未登录进入受保护页面 → 登录 → 验证回跳目标与头像即时显示
+if (process.env.LOGIN_FLOW) {
+  await page.waitForSelector('.login-page', { timeout: 5000 }).catch(() => {})
+  const inputs = await page.$$('.login-card .van-field input')
+  const values = ['testuser', 'password123', 'AB12']
+  for (let i = 0; i < inputs.length && i < values.length; i++) {
+    await inputs[i].click().catch(() => {})
+    await inputs[i].type(values[i], { delay: 20 }).catch(() => {})
+  }
+  await page.click('.login-btn').catch(() => {})
+  await new Promise((r) => setTimeout(r, 2500))
+  const flow = await page.evaluate(() => ({
+    hash: location.hash,
+    token: localStorage.getItem('frontAccessToken'),
+    user: localStorage.getItem('frontUser'),
+    hasAvatarImg: !!document.querySelector('.m-header__avatar img'),
+    avatarSrc: (document.querySelector('.m-header__avatar img')?.getAttribute('src') || '').slice(0, 46)
+  }))
+  console.log('LOGIN_FLOW', JSON.stringify(flow))
+}
 // 隐藏 vite Vue DevTools 悬浮按钮，避免遮挡底部栏
 await page.evaluate(() => {
   const kill = () => document.querySelectorAll('vue-devtools, [id*="devtools"], [class*="devtools"]').forEach((el) => { if (el.tagName !== 'MAIN') el.remove() })

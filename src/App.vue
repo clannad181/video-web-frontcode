@@ -72,6 +72,8 @@ const loadUnread = async () => {
 
 onMounted(() => {
   window.addEventListener('open-vip-dialog', onOpenVipDialog)
+  // 启动即恢复缓存用户并后台刷新，避免刷新后头像等用户信息缺失
+  authStore.init()
   loadUnread()
   // 轮询未读消息
   unreadTimer = setInterval(loadUnread, 60000)

@@ -30,10 +30,14 @@ export const useAuthStore = defineStore('auth', () => {
     refreshToken.value = refreshTokenValue
     localStorage.setItem('frontAccessToken', accessToken)
     if (refreshTokenValue) localStorage.setItem('frontRefreshToken', refreshTokenValue)
-    if (userInfo) {
-      user.value = userInfo
-      localStorage.setItem('frontUser', JSON.stringify(userInfo))
-    }
+    if (userInfo) setUser(userInfo)
+  }
+
+  /* 登录/刷新用户信息后统一写入，保证头部头像等 computed 立即更新 */
+  function setUser(userInfo) {
+    user.value = userInfo || null
+    if (userInfo) localStorage.setItem('frontUser', JSON.stringify(userInfo))
+    else localStorage.removeItem('frontUser')
   }
 
   function refreshTokens(newAccessToken, newRefreshToken) {
@@ -52,5 +56,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('frontUser')
   }
 
-  return { token, refreshToken, user, isLoggedIn, init, login, refreshTokens, logout }
+  return { token, refreshToken, user, isLoggedIn, init, login, setUser, refreshTokens, logout }
 })

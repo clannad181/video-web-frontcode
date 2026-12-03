@@ -169,11 +169,16 @@ const handleLogin = async () => {
     isLoading.value = true
     const res = await clientLogin(loginData)
     if (res) {
-      let userInfo = null
-      try { userInfo = await getClientUserInfo() } catch {}
-      authStore.login(res.accessToken, res.refreshToken, userInfo)
+      // 先存 token，后续 getClientUserInfo 的请求拦截器才能带上新 token
+      authStore.login(res.accessToken, res.refreshToken)
+      try {
+        const userInfo = await getClientUserInfo()
+        if (userInfo) authStore.setUser(userInfo)
+      } catch {}
       showToast('登录成功')
-      router.push(route.query.redirect || '/')
+      const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+      const target = redirect.startsWith('/') && !redirect.startsWith('/login') ? redirect : '/'
+      router.replace(target)
     }
   } catch (e) {
     showToast(e.message || '登录失败')

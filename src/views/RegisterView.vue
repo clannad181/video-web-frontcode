@@ -56,13 +56,14 @@
 
 <script setup>
 import { ref, computed, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { showToast } from 'vant'
 import { clientRegister, getClientUserInfo, sendRegisterCaptcha } from '../api/auth'
 import { useAuthStore } from '../stores/auth'
 import md5 from 'md5'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 
 const isLoading = ref(false)
@@ -109,11 +110,16 @@ const handleRegister = async () => {
       captcha: form.value.captcha
     })
     if (res && res.accessToken) {
-      let userInfo = null
-      try { userInfo = await getClientUserInfo() } catch {}
-      authStore.login(res.accessToken, res.refreshToken, userInfo)
+      // 先存 token，再拉用户信息，保证请求携带新 token
+      authStore.login(res.accessToken, res.refreshToken)
+      try {
+        const userInfo = await getClientUserInfo()
+        if (userInfo) authStore.setUser(userInfo)
+      } catch {}
       showToast('注册成功')
-      router.push('/')
+      const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+      const target = redirect.startsWith('/') && !redirect.startsWith('/login') && !redirect.startsWith('/register') ? redirect : '/'
+      router.replace(target)
     }
   } catch (e) {
     showToast(e.message || '注册失败')
