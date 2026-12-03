@@ -122,6 +122,14 @@ const mkPlayVideo = () => ({
   currentEpisode: { id: 1, avid: 'ep1', episodeNumber: 1, title: '第1集', playUrl: 'http://localhost:5175/demo.webm' }
 })
 
+// 收藏夹 mock 支持新建/重命名/删除，验证页面交互后的状态联动
+const mockFavoriteFolders = [
+  { folderUid: 'f1', name: '默认收藏夹', mediaCount: 6, isDefault: true, isPrivate: false },
+  { folderUid: 'f2', name: '稍后再看', mediaCount: 4, isDefault: false, isPrivate: false },
+  { folderUid: 'f3', name: '学习资料', mediaCount: 3, isDefault: false, isPrivate: true }
+]
+let mockFolderSeq = 0
+
 const browser = await puppeteer.launch({
   executablePath: EDGE,
   headless: 'new',
@@ -172,15 +180,35 @@ page.on('request', async (req) => {
     if (url.includes('/client/category/list')) {
       data = cats
     } else if (url.includes('/client/favorite/folder/list')) {
-      data = [
-        { folderUid: 'f1', name: '默认收藏夹', mediaCount: 6 },
-        { folderUid: 'f2', name: '稍后再看', mediaCount: 4 },
-        { folderUid: 'f3', name: '学习资料', mediaCount: 3 }
-      ]
+      data = mockFavoriteFolders
+    } else if (url.includes('/client/favorite/folder/create')) {
+      const body = JSON.parse(req.postData() || '{}')
+      mockFavoriteFolders.push({
+        folderUid: `f-new-${++mockFolderSeq}`,
+        name: body.name || '新收藏夹',
+        mediaCount: 0,
+        isDefault: false,
+        isPrivate: !!body.isPrivate
+      })
+      data = '创建成功'
+    } else if (url.includes('/client/favorite/folder/update')) {
+      const body = JSON.parse(req.postData() || '{}')
+      const folder = mockFavoriteFolders.find(f => f.folderUid === body.folderUid)
+      if (folder) {
+        if (body.name !== undefined) folder.name = body.name
+        if (body.isPrivate !== undefined) folder.isPrivate = !!body.isPrivate
+      }
+      data = '修改成功'
+    } else if (url.includes('/client/favorite/folder/delete')) {
+      const body = JSON.parse(req.postData() || '{}')
+      const idx = mockFavoriteFolders.findIndex(f => f.folderUid === body.folderUid)
+      if (idx >= 0) mockFavoriteFolders.splice(idx, 1)
+      data = '删除成功'
     } else if (url.includes('/client/favorite/detail')) {
       const body = JSON.parse(req.postData() || '{}')
-      const n = body.folderUid === 'f2' ? 4 : body.folderUid === 'f3' ? 3 : 6
-      data = { list: { records: mkFavVideos(n, body.folderUid || 'fav'), total: n } }
+      const folder = mockFavoriteFolders.find(f => f.folderUid === body.folderUid)
+      const n = folder ? folder.mediaCount || 0 : 0
+      data = { list: { records: n ? mkFavVideos(n, body.folderUid || 'fav') : [], total: n } }
     } else if (url.includes('/client/favorite/search')) {
       data = { records: mkFavVideos(3, '搜索'), total: 3 }
     } else if (url.includes('/client/watch-history/list')) {
@@ -323,9 +351,20 @@ for (const sel of CLICKS) {
 }
 const TYPE = process.argv[5]
 if (TYPE) {
-  await page.click('.van-search input').catch(() => {})
-  await page.type('.van-search input', TYPE, { delay: 40 }).catch(() => {})
-  await page.keyboard.press('Enter')
+  const typeSelector = process.env.TYPE_SELECTOR || '.van-search input'
+  await page.click(typeSelector).catch(() => {})
+  if (process.env.TYPE_CLEAR) {
+    await page.keyboard.down('Control')
+    await page.keyboard.press('KeyA')
+    await page.keyboard.up('Control')
+    await page.keyboard.press('Backspace')
+  }
+  await page.type(typeSelector, TYPE, { delay: 40 }).catch(() => {})
+  if (!process.env.TYPE_SELECTOR) await page.keyboard.press('Enter')
+  await new Promise((r) => setTimeout(r, 600))
+  if (process.env.AFTER_TYPE_CLICK) {
+    await page.click(process.env.AFTER_TYPE_CLICK).catch(() => {})
+  }
   await new Promise((r) => setTimeout(r, 2000))
 }
 await waitImages()
