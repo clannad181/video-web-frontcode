@@ -64,6 +64,8 @@ export const searchWatchHistory = (data) => request.post('/client/watch-history/
 
 export const deleteWatchHistory = (params) => request.get('/client/watch-history/delete', { params })
 
+export const clearWatchHistory = () => request.post('/client/watch-history/clear')
+
 export const getUserCoinVideos = (params) => request.get('/client/user/coin-videos', { params })
 
 export const getUserLikeVideos = (params) => request.get('/client/user/like-videos', { params })

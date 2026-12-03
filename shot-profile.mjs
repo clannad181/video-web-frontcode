@@ -192,6 +192,10 @@ page.on('request', async (req) => {
         total: 1
       }
     } else if (url.includes('/client/watch-history/search')) {
+      // MOCK_HISTORY_EMPTY=1 模拟空历史（空状态验收）
+      if (process.env.MOCK_HISTORY_EMPTY) {
+        data = { records: [], total: 0, size: 20, current: 1 }
+      } else {
       // 分页 mock：第1页 2026-11（5条），第2页 2026-10（4条），total=月数
       const hPage = JSON.parse(req.postData() || '{}').page || 1
       data = hPage === 1
@@ -217,6 +221,7 @@ page.on('request', async (req) => {
             size: 20,
             current: 2
           }
+      }
     } else if (url.includes('/client/search')) {
       const st = new URL(url).searchParams.get('type')
       data = st === 'up'
@@ -249,7 +254,7 @@ page.on('request', async (req) => {
       data = { records: mkUsers(3, '关注'), total: 128 }
     }
     // MOCK_SLOW=毫秒：延迟首页数据接口，便于截取骨架屏
-    if (process.env.MOCK_SLOW && (url.includes('/client/video/list') || url.includes('/client/video/recommend'))) {
+    if (process.env.MOCK_SLOW && (url.includes('/client/video/list') || url.includes('/client/video/recommend') || url.includes('/client/watch-history/search'))) {
       await new Promise((r) => setTimeout(r, Number(process.env.MOCK_SLOW) || 5000))
     }
     return req.respond({
