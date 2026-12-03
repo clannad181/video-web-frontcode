@@ -24,9 +24,6 @@
       <span>{{ pullText }}</span>
     </div>
 
-    <!-- 下拉时撑开内容，背景不跟随移动 -->
-    <div class="pull-spacer" :style="pullSpacerStyle" aria-hidden="true"></div>
-
     <div class="home-body">
       <!-- 分类 chips -->
       <div class="channel-bar">
@@ -40,6 +37,9 @@
           >{{ cat.name }}</router-link>
         </div>
       </div>
+
+      <!-- 下拉时撑开内容，分类栏与背景保持不动 -->
+      <div class="pull-spacer" :style="pullSpacerStyle" aria-hidden="true"></div>
 
       <!-- 轮播 banner -->
       <div v-if="bannerSlides.length" class="banner-wrap">
@@ -411,9 +411,10 @@ onUnmounted(() => {
 }
 
 /* ---------- 下拉刷新 ---------- */
+/* 指示器固定在分类栏下方（header 54 + chips 49 + 8 间距） */
 .pull-indicator {
   position: fixed;
-  top: calc(var(--header-h) + var(--sat) + 10px);
+  top: calc(var(--header-h) + var(--sat) + 57px);
   left: 50%;
   z-index: 19;
   display: flex;
