@@ -41,15 +41,22 @@ const handleClick = () => {
   display: flex;
   flex-direction: column;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .video-card__cover {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--graph_bg_thin);
+  box-shadow: inset 0 0 0 1px rgba(24, 25, 28, 0.03);
+  transition: transform 0.18s ease;
+}
+
+.video-card:active .video-card__cover {
+  transform: scale(0.98);
 }
 
 .video-card__cover img {
@@ -69,11 +76,14 @@ const handleClick = () => {
   position: absolute;
   right: 6px;
   bottom: 6px;
-  padding: 1px 5px;
-  background: rgba(0, 0, 0, 0.65);
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: #fff;
   font-size: 10px;
-  border-radius: 3px;
+  line-height: 1.2;
+  border-radius: 5px;
 }
 
 .video-card__stats {
@@ -83,8 +93,8 @@ const handleClick = () => {
   bottom: 0;
   display: flex;
   gap: 10px;
-  padding: 14px 6px 5px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+  padding: 18px 6px 6px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
   color: #fff;
   font-size: 10px;
 }
@@ -93,15 +103,17 @@ const handleClick = () => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .video-card__info {
-  padding: 6px 2px 0;
+  padding: 7px 2px 0;
 }
 
 .video-card__title {
   font-size: 13px;
-  line-height: 1.4;
+  font-weight: 500;
+  line-height: 1.45;
   color: var(--text1);
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -115,7 +127,7 @@ const handleClick = () => {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 5px;
 }
 
 .video-card__author {

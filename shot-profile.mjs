@@ -158,7 +158,7 @@ page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)))
 page.on('console', (m) => { if (m.type() === 'error') errors.push('console:' + m.text().slice(0, 160)) })
 page.on('requestfailed', (r) => errors.push('reqfail:' + r.url().slice(0, 120) + ' ' + (r.failure()?.errorText || '')))
 await page.setRequestInterception(true)
-page.on('request', (req) => {
+page.on('request', async (req) => {
   const url = req.url()
   const isApi = new URL(url).pathname.startsWith('/api/')
   if (isApi) {
@@ -247,6 +247,10 @@ page.on('request', (req) => {
     } else if (url.includes('follow')) {
       data = { records: mkUsers(3, '关注'), total: 128 }
     }
+    // MOCK_SLOW=毫秒：延迟首页数据接口，便于截取骨架屏
+    if (process.env.MOCK_SLOW && (url.includes('/client/video/list') || url.includes('/client/video/recommend'))) {
+      await new Promise((r) => setTimeout(r, Number(process.env.MOCK_SLOW) || 5000))
+    }
     return req.respond({
       status: 200,
       headers: { ...CORS, 'Content-Type': 'application/json' },
@@ -257,7 +261,7 @@ page.on('request', (req) => {
   return req.continue()
 })
 const ROUTE = process.argv[3] || '/#/profile'
-await page.goto(`${BASE}${ROUTE}`, { waitUntil: 'networkidle2', timeout: 20000 }).catch(() => {})
+await page.goto(`${BASE}${ROUTE}`, { waitUntil: process.env.MOCK_SLOW ? 'domcontentloaded' : 'networkidle2', timeout: 20000 }).catch(() => {})
 if (process.env.TIP_SHOT) {
   // 续播提示仅存在2.5秒：轮询到就立刻截图
   let tip = null
