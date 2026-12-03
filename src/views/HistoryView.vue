@@ -36,7 +36,10 @@
         <div class="sk-info">
           <div class="sk-line sk-shimmer"></div>
           <div class="sk-line sk-line--short sk-shimmer"></div>
-          <div class="sk-line sk-line--meta sk-shimmer"></div>
+          <div class="sk-meta">
+            <span class="sk-avatar sk-shimmer"></span>
+            <span class="sk-line sk-line--meta sk-shimmer"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -74,13 +77,25 @@
           <div class="history-info">
             <div class="history-title">{{ item.videoTitle || item.title }}</div>
             <div class="history-meta">
+              <img
+                v-if="item.avatarUrl"
+                class="history-avatar"
+                :src="fileUrl(item.avatarUrl)"
+                alt=""
+                loading="lazy"
+              />
+              <span v-else class="history-avatar history-avatar--fallback">
+                <van-icon name="user-o" size="10" />
+              </span>
               <span class="history-author">{{ item.nickName || '未知UP主' }}</span>
               <span v-if="item.episodeTitle || item.episodeNumber" class="history-ep">
                 {{ item.episodeTitle || `第${item.episodeNumber}集` }}
               </span>
             </div>
             <div class="history-actions">
-              <span class="history-time">{{ formatWatchTime(item.watchTime || item.updateTime || item.createTime) }}</span>
+              <span class="history-time">
+                <van-icon name="clock-o" size="11" />{{ formatWatchTime(item.watchTime || item.updateTime || item.createTime) }}
+              </span>
               <button class="history-delete" type="button" aria-label="删除记录" @click.stop="removeItem(item)">
                 <van-icon name="delete-o" size="15" />
               </button>
@@ -419,13 +434,15 @@ onMounted(() => {
   position: relative;
   width: 136px;
   flex-shrink: 0;
-  aspect-ratio: 16 / 10;
+  align-self: stretch;
   border-radius: 8px;
   overflow: hidden;
   background: var(--graph_bg_thin);
 }
 
 .history-cover img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -459,12 +476,13 @@ onMounted(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 4px;
 }
 
 .history-title {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--text1);
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -475,11 +493,27 @@ onMounted(() => {
 .history-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 5px;
+  gap: 5px;
   font-size: 11px;
   color: var(--text3);
   min-width: 0;
+}
+
+.history-avatar {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--graph_bg_thin);
+}
+
+.history-avatar--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand_pink_thin);
+  color: var(--brand_pink);
 }
 
 .history-author {
@@ -502,20 +536,28 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: auto;
+  gap: 8px;
 }
 
 .history-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 10.5px;
   color: var(--text4);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .history-delete {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -566,9 +608,23 @@ onMounted(() => {
 }
 
 .sk-line--meta {
-  width: 40%;
+  width: 42%;
   height: 10px;
-  margin-top: 14px;
+  margin-top: 0;
+}
+
+.sk-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.sk-avatar {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .sk-shimmer {
@@ -646,7 +702,7 @@ onMounted(() => {
 @media (min-width: 520px) {
   .history-cover,
   .sk-cover {
-    width: 168px;
+    width: 148px;
   }
 }
 </style>

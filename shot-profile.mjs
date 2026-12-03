@@ -75,7 +75,7 @@ const mkHistory = (n, tag) => Array.from({ length: n }, (_, i) => ({
   videoTitle: `历史视频 ${i + 1}：这是一段用于版式验收的较长视频标题`,
   videoCover: img(`h${tag.replace(/-/g, '')}${i}`, 320, 200, `${i + 1}`),
   nickName: '移动端用户',
-  avatarUrl: '',
+  avatarUrl: i % 2 === 0 ? img(`avatar-${tag}-${i}`, 40, 40, '') : '',
   episodeAvid: `ep-${tag}-${i}`,
   episodeTitle: '第1集',
   episodeNumber: 1,
