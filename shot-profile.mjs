@@ -338,6 +338,35 @@ if (process.env.TIP_SHOT) {
   process.exit(0)
 }
 await new Promise((r) => setTimeout(r, 2500))
+// MEASURE_LOGIN=1：输出登录页输入框真实盒模型，排查高度问题
+if (process.env.MEASURE_LOGIN) {
+  const measure = await page.evaluate(() => {
+    const pick = (el) => {
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      const cs = getComputedStyle(el)
+      return {
+        h: +r.height.toFixed(1),
+        w: +r.width.toFixed(1),
+        top: +r.top.toFixed(1),
+        padding: cs.padding,
+        lineHeight: cs.lineHeight,
+        display: cs.display,
+        alignItems: cs.alignItems,
+        boxSizing: cs.boxSizing
+      }
+    }
+    return {
+      card: pick(document.querySelector('.login-card')),
+      fields: [...document.querySelectorAll('.login-field')].map((f) => ({
+        field: pick(f),
+        body: pick(f.querySelector('.van-field__body')),
+        control: pick(f.querySelector('.van-field__control'))
+      }))
+    }
+  })
+  console.log('MEASURE_LOGIN', JSON.stringify(measure))
+}
 // CHECK_AVATAR=1：配合 MOCK_CACHED_AVATAR + MOCK_SLOW，验证刷新后不依赖接口返回即可显示缓存头像
 if (process.env.CHECK_AVATAR) {
   const state = await page.evaluate(() => ({

@@ -469,6 +469,8 @@ onUnmounted(() => {
 }
 
 .register-field {
+  display: flex;
+  align-items: center;
   height: 50px;
   padding: 0 14px !important;
   border: 1px solid transparent;
