@@ -402,6 +402,38 @@ if (process.env.REGISTER_FLOW) {
   }))
   console.log('REGISTER_FLOW', JSON.stringify(flow))
 }
+// PULL_TEST=1：模拟手指下拉，验证背景不位移、指示器与刷新状态
+if (process.env.PULL_TEST) {
+  await page.evaluate(() => {
+    document.querySelectorAll('vue-devtools, [id*="devtools"], [class*="devtools"]').forEach((el) => { if (el.tagName !== 'MAIN') el.remove() })
+  })
+  const cdp = await page.createCDPSession()
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }]
+  })
+  const snapshot = () => page.evaluate(() => ({
+    scrollY: window.scrollY,
+    spacer: document.querySelector('.pull-spacer')?.style.height || '0px',
+    text: (document.querySelector('.pull-indicator')?.innerText || '').trim(),
+    opacity: getComputedStyle(document.querySelector('.pull-indicator')).opacity,
+    ambientTop: Math.round(document.querySelector('.home-ambient')?.getBoundingClientRect().top || 0),
+    barTop: Math.round(document.querySelector('.channel-bar')?.getBoundingClientRect().top || 0)
+  }))
+  await touch('touchStart', 260)
+  for (let y = 280; y <= 560; y += 40) {
+    await touch('touchMove', y)
+    await new Promise((r) => setTimeout(r, 30))
+  }
+  console.log('PULL_MID', JSON.stringify(await snapshot()))
+  if (process.env.PULL_SHOT_MID) await page.screenshot({ path: OUT.replace(/\.png$/, '-mid.png') })
+  await touch('touchEnd')
+  await new Promise((r) => setTimeout(r, 250))
+  console.log('PULL_REFRESH', JSON.stringify(await snapshot()))
+  if (process.env.PULL_SHOT_REFRESH) await page.screenshot({ path: OUT.replace(/\.png$/, '-refresh.png') })
+  await new Promise((r) => setTimeout(r, 1600))
+  console.log('PULL_DONE', JSON.stringify(await snapshot()))
+}
 // 隐藏 vite Vue DevTools 悬浮按钮，避免遮挡底部栏
 await page.evaluate(() => {
   const kill = () => document.querySelectorAll('vue-devtools, [id*="devtools"], [class*="devtools"]').forEach((el) => { if (el.tagName !== 'MAIN') el.remove() })

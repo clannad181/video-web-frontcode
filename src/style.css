@@ -55,6 +55,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+  /* 禁止浏览器原生下拉刷新/回弹把整页（含背景）拖下去 */
+  overscroll-behavior-y: contain;
+}
+
+html {
+  overscroll-behavior-y: contain;
 }
 
 a {

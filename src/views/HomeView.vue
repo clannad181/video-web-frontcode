@@ -1,10 +1,31 @@
 <template>
-  <div class="home-page">
+  <div ref="homePage" class="home-page" :class="{ 'is-pulling': pullDragging }">
     <!-- 顶部品牌渐变氛围背景 -->
     <div class="home-ambient" aria-hidden="true">
       <span class="ambient-blob ambient-blob--a"></span>
       <span class="ambient-blob ambient-blob--b"></span>
     </div>
+
+    <!-- 下拉刷新指示器 -->
+    <div
+      class="pull-indicator"
+      :class="{
+        'is-visible': indicatorVisible,
+        'is-ready': pullStatus === 'ready',
+        'is-refreshing': refreshing
+      }"
+      :style="{ opacity: indicatorOpacity }"
+      aria-live="polite"
+    >
+      <span class="pull-icon">
+        <van-loading v-if="refreshing" size="13" color="#FF6699" />
+        <van-icon v-else name="arrow-down" size="13" />
+      </span>
+      <span>{{ pullText }}</span>
+    </div>
+
+    <!-- 下拉时撑开内容，背景不跟随移动 -->
+    <div class="pull-spacer" :style="pullSpacerStyle" aria-hidden="true"></div>
 
     <div class="home-body">
       <!-- 分类 chips -->
@@ -109,7 +130,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { getCategoryList } from '../api/category'
 import { getClientVideoList, getRecommendVideos } from '../api/video'
@@ -131,12 +152,134 @@ const initialLoading = ref(true)
 const noMore = ref(false)
 const showBackTop = ref(false)
 const loadMoreSentinel = ref(null)
+const homePage = ref(null)
+
+/* ---------- 下拉刷新 ---------- */
+const PULL_THRESHOLD = 54
+const MAX_PULL = 96
+const refreshing = ref(false)
+const pullDistance = ref(0)
+const pullStatus = ref('idle')
+const pullDragging = ref(false)
+let touchStartY = 0
+let touchStartX = 0
+let tracking = false
+let pageEl = null
+
+const indicatorVisible = computed(() => refreshing.value || pullDistance.value > 0)
+const indicatorOpacity = computed(() => {
+  if (refreshing.value) return 1
+  return Math.min(1, pullDistance.value / 32)
+})
+const pullText = computed(() => {
+  if (refreshing.value) return '正在刷新…'
+  if (pullStatus.value === 'ready') return '释放立即刷新'
+  return '下拉刷新'
+})
+const pullSpacerStyle = computed(() => ({
+  height: `${pullDistance.value}px`,
+  transition: pullDragging.value ? 'none' : 'height 0.28s cubic-bezier(0.22, 0.8, 0.36, 1)'
+}))
+
+const onTouchStart = (event) => {
+  if (refreshing.value || loading.value || window.scrollY > 0) return
+  const touch = event.touches[0]
+  if (!touch) return
+  touchStartY = touch.clientY
+  touchStartX = touch.clientX
+  tracking = true
+  pullDragging.value = false
+}
+
+const onTouchMove = (event) => {
+  if (!tracking || refreshing.value) return
+  const touch = event.touches[0]
+  if (!touch) return
+  const dy = touch.clientY - touchStartY
+  const dx = touch.clientX - touchStartX
+  if (!pullDragging.value) {
+    if (dy <= 0) {
+      tracking = false
+      return
+    }
+    if (Math.abs(dx) > Math.abs(dy) * 1.2) {
+      tracking = false
+      return
+    }
+    if (window.scrollY > 0) {
+      tracking = false
+      return
+    }
+    pullDragging.value = true
+  }
+  if (event.cancelable) event.preventDefault()
+  const distance = Math.round(Math.min(MAX_PULL, dy * 0.5))
+  pullDistance.value = Math.max(0, distance)
+  pullStatus.value = pullDistance.value >= PULL_THRESHOLD ? 'ready' : 'pulling'
+}
+
+const onTouchEnd = () => {
+  if (!tracking) return
+  tracking = false
+  if (!pullDragging.value) return
+  pullDragging.value = false
+  if (pullDistance.value >= PULL_THRESHOLD) {
+    triggerRefresh()
+  } else {
+    pullDistance.value = 0
+    pullStatus.value = 'idle'
+  }
+}
+
+const onTouchCancel = () => {
+  tracking = false
+  if (pullDragging.value) {
+    pullDragging.value = false
+    pullDistance.value = 0
+    pullStatus.value = 'idle'
+  }
+}
+
+const refreshHome = async () => {
+  const [recommend, list] = await Promise.all([
+    getRecommendVideos().catch(() => null),
+    getClientVideoList({ page: 1, size: PAGE_SIZE }).catch(() => null)
+  ])
+  if (recommend) {
+    bannerSlides.value = recommend.banner || []
+    topVideos.value = recommend.cards || []
+    bannerIndex.value = 0
+  }
+  if (list) {
+    const records = list.records || []
+    videoList.value = records
+    currentPage = 2
+    noMore.value = records.length >= (list.total || 0) || records.length < PAGE_SIZE
+  }
+  initialLoading.value = false
+}
+
+const triggerRefresh = async () => {
+  refreshing.value = true
+  pullStatus.value = 'refreshing'
+  pullDistance.value = PULL_THRESHOLD
+  const started = Date.now()
+  try {
+    await refreshHome()
+  } finally {
+    const remain = Math.max(0, 600 - (Date.now() - started))
+    if (remain) await new Promise((resolve) => setTimeout(resolve, remain))
+    refreshing.value = false
+    pullStatus.value = 'idle'
+    pullDistance.value = 0
+  }
+}
 
 let currentPage = 1
 let observer = null
 
 const fetchVideos = async () => {
-  if (loading.value || noMore.value) return
+  if (loading.value || noMore.value || refreshing.value) return
   loading.value = true
   try {
     const res = await getClientVideoList({ page: currentPage, size: PAGE_SIZE })
@@ -158,7 +301,7 @@ const fetchVideos = async () => {
 const setupObserver = () => {
   observer = new IntersectionObserver(
     (entries) => {
-      if (entries[0].isIntersecting && !loading.value && !noMore.value) {
+      if (entries[0].isIntersecting && !loading.value && !noMore.value && !refreshing.value) {
         fetchVideos()
       }
     },
@@ -177,6 +320,13 @@ const scrollToTop = () => {
 
 onMounted(async () => {
   window.addEventListener('scroll', onScroll, { passive: true })
+  pageEl = homePage.value
+  if (pageEl) {
+    pageEl.addEventListener('touchstart', onTouchStart, { passive: true })
+    pageEl.addEventListener('touchmove', onTouchMove, { passive: false })
+    pageEl.addEventListener('touchend', onTouchEnd)
+    pageEl.addEventListener('touchcancel', onTouchCancel)
+  }
   const cached = sessionStorage.getItem('categories')
   if (cached) {
     categories.value = JSON.parse(cached)
@@ -203,6 +353,13 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
+  if (pageEl) {
+    pageEl.removeEventListener('touchstart', onTouchStart)
+    pageEl.removeEventListener('touchmove', onTouchMove)
+    pageEl.removeEventListener('touchend', onTouchEnd)
+    pageEl.removeEventListener('touchcancel', onTouchCancel)
+    pageEl = null
+  }
   if (observer) {
     observer.disconnect()
     observer = null
@@ -251,6 +408,71 @@ onUnmounted(() => {
   width: 160px;
   height: 160px;
   background: #FFD9C2;
+}
+
+/* ---------- 下拉刷新 ---------- */
+.pull-indicator {
+  position: fixed;
+  top: calc(var(--header-h) + var(--sat) + 10px);
+  left: 50%;
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 10px 22px -12px rgba(255, 102, 153, 0.55),
+    0 2px 6px rgba(24, 25, 28, 0.06);
+  color: var(--brand_pink);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.pull-indicator.is-visible {
+  transform: translate(-50%, 0);
+}
+
+.pull-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--brand_pink_thin);
+  color: var(--brand_pink);
+  transition: transform 0.2s ease;
+}
+
+.pull-indicator.is-ready .pull-icon {
+  transform: rotate(180deg);
+}
+
+.pull-indicator.is-refreshing .pull-icon {
+  transform: none;
+}
+
+.pull-spacer {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  overflow: hidden;
+}
+
+.home-page.is-pulling {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .home-body {
