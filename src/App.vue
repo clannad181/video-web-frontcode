@@ -159,6 +159,8 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(20px) saturate(1.6);
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  /* 激活项不再铺不透明白底，保留底栏磨砂 */
+  --van-tabbar-item-active-background: transparent;
   border-top: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow:
     0 -1px 0 rgba(24, 25, 28, 0.04),

@@ -555,6 +555,10 @@ const probe = await page.evaluate(() => ({
     return `rect=${Math.round(r.top)}-${Math.round(r.bottom)} pos=${cs.position} display=${cs.display} z=${cs.zIndex} bg=${cs.backgroundColor}`
   })(),
   scrollY: Math.round(window.scrollY),
+  tabbarActiveBg: (() => {
+    const el = document.querySelector('.van-tabbar-item--active')
+    return el ? getComputedStyle(el).backgroundColor : 'none'
+  })(),
   scroll: `${document.documentElement.scrollHeight}/${document.documentElement.clientHeight}`,
   mc: (() => {
     const el = document.querySelector('.main-content')
