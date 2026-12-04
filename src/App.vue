@@ -8,17 +8,20 @@
         </transition>
       </router-view>
     </main>
-    <van-tabbar v-if="showTabbar" route safe-area-inset-bottom placeholder class="app-tabbar">
-      <van-tabbar-item to="/" icon="home-o">首页</van-tabbar-item>
-      <van-tabbar-item to="/category" icon="apps-o">分区</van-tabbar-item>
-      <van-tabbar-item to="/contribution" class="tabbar-post">
-        <span class="post-btn"><van-icon name="add" size="22" color="#fff" /></span>
-        <span class="post-spacer"></span>
-        <span class="post-label">投稿</span>
-      </van-tabbar-item>
-      <van-tabbar-item to="/history" icon="underway-o">历史</van-tabbar-item>
-      <van-tabbar-item to="/profile" icon="user-o" :badge="unreadBadge || ''">我的</van-tabbar-item>
-    </van-tabbar>
+    <template v-if="showTabbar">
+      <van-tabbar route safe-area-inset-bottom :border="false" class="app-tabbar">
+        <van-tabbar-item to="/" icon="home-o">首页</van-tabbar-item>
+        <van-tabbar-item to="/category" icon="apps-o">分区</van-tabbar-item>
+        <van-tabbar-item to="/contribution" class="tabbar-post">
+          <span class="post-btn"><van-icon name="add" size="22" color="#fff" /></span>
+          <span class="post-spacer"></span>
+          <span class="post-label">投稿</span>
+        </van-tabbar-item>
+        <van-tabbar-item to="/history" icon="underway-o">历史</van-tabbar-item>
+        <van-tabbar-item to="/profile" icon="user-o" :badge="unreadBadge || ''">我的</van-tabbar-item>
+      </van-tabbar>
+      <div class="tabbar-placeholder" aria-hidden="true"></div>
+    </template>
 
     <!-- 大会员弹窗（与桌面版同一事件协议） -->
     <VipDialog v-model:show="vipDialogShow" />
@@ -145,7 +148,7 @@ onUnmounted(() => {
   to { opacity: 1; }
 }
 
-/* 底部栏：中间凸起的投稿按钮（bilibili 式） */
+/* 底部栏：磨砂玻璃 + 中间凸起的投稿按钮（bilibili 式） */
 .app-tabbar {
   right: 0;
   width: 100%;
@@ -153,11 +156,23 @@ onUnmounted(() => {
   margin: 0 auto;
   overflow: visible;
   z-index: 1001;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border-top: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 -1px 0 rgba(24, 25, 28, 0.04),
+    0 -12px 32px -22px rgba(24, 25, 28, 0.3);
 }
 
 .tabbar-post {
   position: relative;
   overflow: visible;
+}
+
+/* 替代 Vant placeholder，保证磨砂样式直接作用在 fixed 底栏上 */
+.tabbar-placeholder {
+  height: calc(var(--van-tabbar-height, 50px) + 1px + var(--sab));
 }
 
 .tabbar-post .van-tabbar-item__text {

@@ -483,7 +483,8 @@ await waitImages()
 const CLICKS = process.argv[4] ? process.argv[4].split('|').filter(Boolean) : []
 for (const sel of CLICKS) {
   if (sel === 'scroll') {
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    const y = Number(process.env.SCROLL_Y)
+    await page.evaluate((targetY) => window.scrollTo(0, targetY || document.body.scrollHeight), Number.isFinite(y) ? y : 0)
   } else {
     await page.click(sel).catch(() => {})
   }
@@ -546,6 +547,14 @@ const probe = await page.evaluate(() => ({
   hasLoadMoreBtn: document.body.innerText.includes('加载更多'),
   finished: document.body.innerText.includes('没有更多了'),
   header: !!document.querySelector('.mobile-header, header'),
+  tabbar: (() => {
+    const el = document.querySelector('.van-tabbar')
+    if (!el) return 'none'
+    const r = el.getBoundingClientRect()
+    const cs = getComputedStyle(el)
+    return `rect=${Math.round(r.top)}-${Math.round(r.bottom)} pos=${cs.position} display=${cs.display} z=${cs.zIndex} bg=${cs.backgroundColor}`
+  })(),
+  scrollY: Math.round(window.scrollY),
   scroll: `${document.documentElement.scrollHeight}/${document.documentElement.clientHeight}`,
   mc: (() => {
     const el = document.querySelector('.main-content')

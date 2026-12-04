@@ -117,8 +117,12 @@ onUnmounted(() => {
 }
 
 .m-header.opaque {
-  background: var(--bg1);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    0 1px 0 rgba(24, 25, 28, 0.04),
+    0 10px 26px -22px rgba(24, 25, 28, 0.35);
 }
 
 .m-header__logo {
@@ -135,15 +139,25 @@ onUnmounted(() => {
   height: 38px;
   padding: 0 14px;
   border-radius: 19px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid var(--line_regular);
-  color: var(--text3);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px) saturate(1.5);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow:
+    0 6px 16px -12px rgba(24, 25, 28, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  color: var(--text2);
   font-size: 14px;
+  transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
 .m-header.opaque .m-header__search {
-  background: var(--bg2);
-  border-color: transparent;
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+.m-header__search:active {
+  background: rgba(255, 255, 255, 0.82);
 }
 
 .m-header__search span {
